@@ -1,10 +1,10 @@
 # Musicloveli
 
-A responsive music discovery and listening concept with original interface artwork.
+Musicloveli is a personal music-discovery concept: a charcoal-and-silver interface with lilac accents, an original anime listening-room illustration, responsive search, and a compact mobile player/navigation dock.
 
 ## Search and playback
 
-The current prototype uses Apple's public iTunes Search API to find songs. Results include catalog artwork and playable 30-second preview clips when available. Full-length playback, catalog availability, and artwork use are controlled by the catalog provider; this prototype does not provide unrestricted access to complete commercial tracks.
+Song search uses Apple's public iTunes Search API for the Netherlands storefront. Search results show catalog artwork and playable 30-second previews when available. Full-length playback and catalog/artwork availability remain subject to the provider's terms; the prototype does not offer unrestricted access to commercial recordings.
 
 ## Run locally
 
@@ -14,4 +14,4 @@ Open `index.html` in a browser, or start a local static server:
 python3 -m http.server 4173 --bind 0.0.0.0
 ```
 
-The catalog query is sent from the browser to the iTunes Search API in `app.js`. No API key is currently configured.
+The artwork in `assets/anime-hero.webp` is an original Musicloveli visual. Search requests are made by the browser from `app.js`; no API key is configured.
