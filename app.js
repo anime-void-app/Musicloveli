@@ -3,11 +3,29 @@ const list = document.querySelector("#trackList");
 const toast = document.querySelector("#toast");
 const searchInput = document.querySelector("#searchInput");
 const heading = document.querySelector(".tracks-section .section-heading h2");
+const seekers = [
+  document.querySelector("#seek"),
+  document.querySelector("#expandedSeek"),
+];
+const waveform = document.querySelector(".expanded-waveform");
+waveform.innerHTML = Array.from({ length: 58 }, (_, index) => {
+  const height =
+    15 + Math.abs(Math.sin(index * 1.73) * Math.cos(index * 0.37)) * 77;
+  return `<i class="wave-bar" style="--bar-height:${height}%"></i>`;
+}).join("");
+const expandedPlayer = document.querySelector("#expandedPlayer");
 let tracks = [];
-let current = 0;
+let current = -1;
+let activeTrack = null;
 let requestNumber = 0;
 let searchTimer;
 let noticeTimer;
+let repeatCurrent = false;
+let lastVolume = 0.7;
+let muted = false;
+let favorites = new Set(
+  JSON.parse(localStorage.getItem("musicloveli-favorites") || "[]"),
+);
 
 function notify(text) {
   toast.textContent = text;
@@ -25,36 +43,50 @@ function escapeHtml(value = "") {
   );
 }
 function stamp(seconds) {
-  if (!Number.isFinite(seconds)) return "0:00";
-  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = Math.floor(seconds % 60);
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`
+    : `${minutes}:${String(remainder).padStart(2, "0")}`;
 }
-function trackArtwork(track) {
-  return track.artworkUrl100
-    ? track.artworkUrl100.replace(/100x100bb/, "300x300bb")
-    : "";
+function artworkFor(track) {
+  return `https://archive.org/services/img/${encodeURIComponent(track.identifier)}`;
+}
+function saveFavorites() {
+  localStorage.setItem("musicloveli-favorites", JSON.stringify([...favorites]));
+}
+function isLiked(track) {
+  return favorites.has(track.identifier);
+}
+function toggleLike(track) {
+  if (isLiked(track)) favorites.delete(track.identifier);
+  else favorites.add(track.identifier);
+  saveFavorites();
+  renderTracks();
+  updateLikeButtons();
+  notify(isLiked(track) ? "Добавлено в любимые" : "Удалено из любимых");
 }
 function renderTracks() {
   if (!tracks.length) return;
   list.innerHTML = tracks
     .map((track, index) => {
-      const artwork = trackArtwork(track);
-      const coverStyle = artwork
-        ? ` style="background-image:url('${escapeHtml(artwork)}')"`
-        : "";
-      const title = escapeHtml(track.trackName);
-      const artist = escapeHtml(track.artistName);
-      const album = escapeHtml(track.collectionName || "Single");
-      const duration = track.trackTimeMillis
-        ? stamp(track.trackTimeMillis / 1000)
-        : "30 сек";
-      return `<div class="track-row" data-index="${index}">
-      <button class="track-num row-play" aria-label="Слушать ${title}">${String(index + 1).padStart(2, "0")}</button>
-      <button class="track-cover artwork-cover row-play"${coverStyle} aria-label="Слушать ${title}"><span>♫</span></button>
+      const title = escapeHtml(track.trackName || "Без названия");
+      const artist = escapeHtml(track.artistName || "Неизвестный исполнитель");
+      const album = escapeHtml(
+        track.collectionName || "Открытая музыкальная библиотека",
+      );
+      const artwork = artworkFor(track);
+      const duration = track.duration ? stamp(track.duration) : "Полный трек";
+      return `<article class="track-row${index === current ? " is-current" : ""}" data-index="${index}">
+      <button class="track-num row-play" aria-label="Воспроизвести ${title}">${index === current && !audio.paused ? "♫" : String(index + 1).padStart(2, "0")}</button>
+      <button class="track-cover artwork-cover row-play" style="background-image:url('${artwork}')" aria-label="Воспроизвести ${title}"><span>♫</span></button>
       <button class="track-title row-play"><strong>${title}</strong><small>${artist}</small></button>
       <span class="album-name">${album}</span>
       <span class="track-duration">${duration}</span>
-      <button class="track-like" aria-label="Добавить в избранное">♡</button>
-    </div>`;
+      <button class="track-like${isLiked(track) ? " liked" : ""}" aria-label="${isLiked(track) ? "Убрать из" : "Добавить в"} избранное">${isLiked(track) ? "♥" : "♡"}</button>
+    </article>`;
     })
     .join("");
   list
@@ -65,170 +97,316 @@ function renderTracks() {
       ),
     );
   list.querySelectorAll(".track-like").forEach((button) =>
-    button.addEventListener("click", () => {
-      button.classList.toggle("liked");
-      button.textContent = button.classList.contains("liked") ? "♥" : "♡";
-      notify(
-        button.classList.contains("liked")
-          ? "Добавлено в любимые треки"
-          : "Удалено из любимых треков",
-      );
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      toggleLike(tracks[Number(button.closest(".track-row").dataset.index)]);
     }),
   );
 }
-async function searchMusic(query) {
-  const cleanQuery = query.trim();
-  if (cleanQuery.length < 2) {
-    list.innerHTML =
-      '<div class="search-hint">Введи хотя бы две буквы, чтобы найти музыку.</div>';
-    return;
+function parseRuntime(value) {
+  if (!value) return 0;
+  if (Number.isFinite(Number(value))) return Number(value);
+  const parts = String(value).split(":").map(Number);
+  return parts.reduce((total, part) => total * 60 + part, 0);
+}
+function isOpenLicense(value = "") {
+  try {
+    const license = new URL(value);
+    return (
+      ["creativecommons.org", "www.creativecommons.org"].includes(
+        license.hostname.toLowerCase(),
+      ) && /\/(licenses|publicdomain)\//i.test(license.pathname)
+    );
+  } catch {
+    return false;
   }
+}
+function safeCreator(value) {
+  if (Array.isArray(value)) return value.filter(Boolean).slice(0, 2).join(", ");
+  return value || "";
+}
+async function loadArchiveItem(doc) {
+  try {
+    const response = await fetch(
+      `https://archive.org/metadata/${encodeURIComponent(doc.identifier)}`,
+    );
+    if (!response.ok) return null;
+    const item = await response.json();
+    const metadata = item.metadata || {};
+    const license =
+      metadata.licenseurl || metadata.license_url || doc.licenseurl || "";
+    if (!isOpenLicense(license)) return null;
+    const files = (item.files || [])
+      .filter((file) => {
+        const name = String(file.name || "").toLowerCase();
+        const format = String(file.format || "").toLowerCase();
+        return (
+          name.endsWith(".mp3") &&
+          !/(sample|_64kb|spectrogram|thumb|itemimage)/.test(name) &&
+          (format.includes("mp3") || !format)
+        );
+      })
+      .sort((a, b) => Number(b.size || 0) - Number(a.size || 0));
+    const file = files[0];
+    if (!file) return null;
+    const directFile = file.name.split("/").map(encodeURIComponent).join("/");
+    const creators = safeCreator(
+      metadata.creator || metadata.artist || doc.creator,
+    );
+    return {
+      identifier: doc.identifier,
+      trackName: metadata.title || doc.title || "Без названия",
+      artistName: creators || "Независимый автор",
+      collectionName: metadata.album || metadata.collection || "Open Audio",
+      streamUrl: `https://archive.org/download/${encodeURIComponent(doc.identifier)}/${directFile}`,
+      licenseUrl: license,
+      licenseName:
+        license
+          .match(/creativecommons\.org\/(licenses|publicdomain)\/[^/]+/i)?.[0]
+          ?.split("/")
+          .slice(-1)[0]
+          ?.toUpperCase()
+          .replaceAll("-", " ") || "OPEN LICENSE",
+      duration: parseRuntime(metadata.runtime || file.length),
+      artworkUrl100: artworkFor({ identifier: doc.identifier }),
+      fileSize: Number(file.size || 0),
+    };
+  } catch {
+    return null;
+  }
+}
+async function searchMusic(query) {
+  const cleanQuery = query
+    .trim()
+    .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleanQuery.length < 2) return;
   const thisRequest = ++requestNumber;
   heading.textContent = `Ищем «${cleanQuery}»`;
   list.innerHTML =
-    '<div class="search-hint"><span class="loading-dot"></span>Ищем треки и доступные превью…</div>';
+    '<div class="search-hint"><span class="loading-dot"></span>Ищем полные записи с открытой лицензией…</div>';
   try {
-    const url = new URL("https://itunes.apple.com/search");
-    url.searchParams.set("term", cleanQuery);
-    url.searchParams.set("entity", "song");
-    url.searchParams.set("limit", "24");
-    url.searchParams.set("country", "NL");
-    const response = await fetch(url, {
-      headers: { Accept: "application/json" },
-    });
+    const url = new URL("https://archive.org/advancedsearch.php");
+    url.searchParams.set("q", `${cleanQuery} AND mediatype:audio`);
+    url.searchParams.append("fl[]", "identifier");
+    url.searchParams.append("fl[]", "title");
+    url.searchParams.append("fl[]", "creator");
+    url.searchParams.append("fl[]", "licenseurl");
+    url.searchParams.set("sort[]", "downloads desc");
+    url.searchParams.set("rows", "18");
+    url.searchParams.set("output", "json");
+    const response = await fetch(url);
     if (!response.ok)
-      throw new Error(`Search request failed: ${response.status}`);
+      throw new Error(`Archive search failed: ${response.status}`);
     const data = await response.json();
     if (thisRequest !== requestNumber) return;
-    tracks = (data.results || []).filter(
-      (track) => track.previewUrl && track.trackName && track.artistName,
-    );
+    const docs = data.response?.docs || [];
+    const results = await Promise.all(docs.slice(0, 14).map(loadArchiveItem));
+    if (thisRequest !== requestNumber) return;
+    tracks = results.filter(Boolean).slice(0, 12);
+    current = -1;
     heading.textContent = tracks.length
-      ? `Результаты поиска · ${tracks.length}`
-      : "Ничего не нашлось";
+      ? `Полные треки · ${tracks.length}`
+      : "Открытых треков не нашлось";
     if (!tracks.length) {
       list.innerHTML =
-        '<div class="search-hint">Попробуй другое название или имя артиста.</div>';
+        '<div class="search-hint">По этому запросу не нашлось подходящих открыто лицензированных MP3. Попробуй имя артиста, жанр или запрос на английском.</div>';
       return;
     }
     renderTracks();
-  } catch (error) {
+  } catch {
     if (thisRequest !== requestNumber) return;
     heading.textContent = "Поиск музыки";
     list.innerHTML =
-      '<div class="search-hint">Не удалось загрузить каталог. Проверь подключение и попробуй ещё раз.</div>';
+      '<div class="search-hint">Не удалось связаться с музыкальным каталогом. Проверь интернет и попробуй ещё раз.</div>';
   }
 }
-function scheduleSearch(query, delay = 400) {
+function scheduleSearch(query, delay = 450) {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => searchMusic(query), delay);
 }
+function updateLikeButtons() {
+  const track = activeTrack;
+  const button = document.querySelector("#expandedLike");
+  if (button) {
+    button.classList.toggle("liked", Boolean(track && isLiked(track)));
+    button.textContent = track && isLiked(track) ? "♥" : "♡";
+  }
+}
+function updateArtwork(track) {
+  const artwork = artworkFor(track);
+  const cover = document.querySelector("#playerCover");
+  cover.style.backgroundImage = `url("${artwork}")`;
+  cover.innerHTML = "";
+  document.querySelector("#expandedArtwork").src = artwork;
+  document.querySelector("#expandedBackdrop").style.backgroundImage =
+    `url("${artwork}")`;
+}
 function play(index) {
   const track = tracks[index];
-  if (!track?.previewUrl) {
-    notify("У этого трека нет доступного превью.");
-    return;
-  }
+  if (!track?.streamUrl) return;
   current = index;
+  activeTrack = track;
   document.querySelector("#playerTitle").textContent = track.trackName;
   document.querySelector("#playerArtist").textContent = track.artistName;
-  const cover = document.querySelector("#playerCover");
-  cover.className = "cover artwork-cover";
-  const artwork = trackArtwork(track);
-  cover.style.backgroundImage = artwork ? `url("${artwork}")` : "";
-  cover.innerHTML = artwork ? "" : "♫";
-  audio.src = track.previewUrl;
+  document.querySelector("#expandedTitle").textContent = track.trackName;
+  document.querySelector("#expandedArtist").textContent = track.artistName;
+  document.querySelector("#trackLicense").textContent =
+    `${track.licenseName} · открыть лицензию ↗`;
+  document.querySelector("#trackLicense").href = track.licenseUrl;
+  updateArtwork(track);
+  updateLikeButtons();
+  audio.pause();
+  audio.src = track.streamUrl;
+  audio.load();
+  renderTracks();
   audio
     .play()
-    .then(() => (document.querySelector("#togglePlay").textContent = "Ⅱ"))
     .catch(() =>
-      notify("Не удалось воспроизвести превью. Попробуй другой трек."),
+      notify("Этот архивный файл не удалось открыть. Попробуй соседний трек."),
     );
+}
+function playNext(direction = 1) {
+  if (tracks.length)
+    play((Math.max(current, 0) + direction + tracks.length) % tracks.length);
 }
 function togglePlayback() {
   if (!audio.src) {
     if (tracks.length) play(0);
     else notify("Сначала найди трек через поиск.");
-    return;
-  }
-  if (audio.paused) {
-    audio
-      .play()
-      .then(() => (document.querySelector("#togglePlay").textContent = "Ⅱ"))
-      .catch(() => notify("Не удалось начать воспроизведение"));
-  } else {
-    audio.pause();
-    document.querySelector("#togglePlay").textContent = "▶";
-  }
+  } else if (audio.paused) {
+    audio.play().catch(() => notify("Не удалось начать воспроизведение"));
+  } else audio.pause();
 }
-function playNext(direction = 1) {
-  if (tracks.length)
-    play((current + direction + tracks.length) % tracks.length);
+function syncProgress() {
+  const duration = audio.duration || 0;
+  const progress = duration ? (audio.currentTime / duration) * 100 : 0;
+  for (const seek of seekers) {
+    seek.value = progress;
+    seek.style.setProperty("--progress", `${progress}%`);
+  }
+  document.querySelector("#currentTime").textContent = stamp(audio.currentTime);
+  document.querySelector("#duration").textContent = stamp(duration);
+  document.querySelector("#expandedCurrentTime").textContent = stamp(
+    audio.currentTime,
+  );
+  document.querySelector("#expandedDuration").textContent = stamp(duration);
+  waveform.querySelectorAll(".wave-bar").forEach((bar, index, bars) => {
+    bar.classList.toggle("played", index / bars.length <= progress / 100);
+  });
+}
+function setVolume(value) {
+  const level = Math.max(0, Math.min(1, Number(value)));
+  audio.volume = level;
+  muted = level === 0;
+  if (level > 0) lastVolume = level;
+  document.querySelector("#volume").value = level;
+  document.querySelector("#expandedVolume").value = level;
+  document.querySelector("#mute").textContent = level ? "◖" : "◗";
+  document.querySelector("#expandedMute").textContent = level ? "◖" : "◗";
+}
+function toggleMute() {
+  muted = !muted;
+  setVolume(muted ? 0 : lastVolume || 0.7);
+}
+function toggleExpanded() {
+  if (!expandedPlayer.open) expandedPlayer.showModal();
 }
 searchInput.addEventListener("input", (event) => {
   const query = event.target.value;
   if (query.trim().length < 2) {
+    clearTimeout(searchTimer);
     requestNumber++;
-    heading.textContent = "Найди свой следующий любимый трек";
     tracks = [];
+    heading.textContent = "Найди свой следующий трек";
     list.innerHTML =
-      '<div class="search-hint">Начни вводить название песни или артиста в строке поиска.</div>';
+      '<div class="search-hint">Введи название или исполнителя — найдём полные треки, доступные по открытой лицензии.</div>';
     return;
   }
   scheduleSearch(query);
 });
 document.querySelector("#togglePlay").addEventListener("click", togglePlayback);
+document
+  .querySelector("#expandedToggle")
+  .addEventListener("click", togglePlayback);
 document.querySelector("#next").addEventListener("click", () => playNext(1));
+document
+  .querySelector("#expandedNext")
+  .addEventListener("click", () => playNext(1));
 document.querySelector("#prev").addEventListener("click", () => playNext(-1));
 document
+  .querySelector("#expandedPrev")
+  .addEventListener("click", () => playNext(-1));
+for (const seek of seekers)
+  seek.addEventListener("input", (event) => {
+    if (audio.duration)
+      audio.currentTime = (audio.duration * Number(event.target.value)) / 100;
+  });
+waveform.addEventListener("click", (event) => {
+  if (!audio.duration) return;
+  const bounds = waveform.getBoundingClientRect();
+  audio.currentTime =
+    audio.duration *
+    Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+});
+document
   .querySelector("#volume")
-  .addEventListener(
-    "input",
-    (event) => (audio.volume = Number(event.target.value)),
+  .addEventListener("input", (event) => setVolume(event.target.value));
+document
+  .querySelector("#expandedVolume")
+  .addEventListener("input", (event) => setVolume(event.target.value));
+document.querySelector("#mute").addEventListener("click", toggleMute);
+document.querySelector("#expandedMute").addEventListener("click", toggleMute);
+document
+  .querySelector("#expandPlayer")
+  .addEventListener("click", toggleExpanded);
+document
+  .querySelector("#openExpandedPlayer")
+  .addEventListener("click", toggleExpanded);
+document
+  .querySelector("#closeExpanded")
+  .addEventListener("click", () => expandedPlayer.close());
+expandedPlayer.addEventListener("click", (event) => {
+  if (event.target === expandedPlayer) expandedPlayer.close();
+});
+document
+  .querySelector("#shuffle")
+  .addEventListener("click", () =>
+    tracks.length
+      ? play(Math.floor(Math.random() * tracks.length))
+      : notify("Сначала найди музыку через поиск."),
   );
-audio.volume = 0.7;
-audio.addEventListener("timeupdate", () => {
-  const progress = audio.duration
-    ? (audio.currentTime / audio.duration) * 100
-    : 0;
-  const seek = document.querySelector("#seek");
-  seek.value = progress;
-  seek.style.setProperty("--progress", `${progress}%`);
-  document.querySelector("#currentTime").textContent = stamp(audio.currentTime);
-  document.querySelector("#duration").textContent = stamp(audio.duration || 30);
+document
+  .querySelector("#expandedShuffle")
+  .addEventListener("click", () =>
+    tracks.length
+      ? play(Math.floor(Math.random() * tracks.length))
+      : notify("Сначала найди музыку через поиск."),
+  );
+document.querySelector("#repeat").addEventListener("click", (event) => {
+  repeatCurrent = !repeatCurrent;
+  audio.loop = repeatCurrent;
+  event.currentTarget.classList.toggle("active", repeatCurrent);
+  event.currentTarget.setAttribute(
+    "aria-label",
+    repeatCurrent ? "Повтор включён" : "Повтор выключен",
+  );
+  notify(repeatCurrent ? "Повтор включён" : "Повтор выключен");
 });
-document.querySelector("#seek").addEventListener("input", (event) => {
-  if (audio.duration)
-    audio.currentTime = (audio.duration * Number(event.target.value)) / 100;
+document.querySelector("#expandedLike").addEventListener("click", () => {
+  if (activeTrack) toggleLike(activeTrack);
+  else notify("Сначала выбери трек.");
 });
-audio.addEventListener("ended", () => playNext(1));
-audio.addEventListener(
-  "play",
-  () => (document.querySelector("#togglePlay").textContent = "Ⅱ"),
-);
-audio.addEventListener(
-  "pause",
-  () => (document.querySelector("#togglePlay").textContent = "▶"),
-);
-document.querySelector("#likeCurrent").addEventListener("click", (event) => {
-  event.currentTarget.classList.toggle("liked");
-  event.currentTarget.textContent = event.currentTarget.classList.contains(
-    "liked",
-  )
-    ? "♥"
-    : "♡";
-  notify("Сохранено в любимые треки");
-});
+const moodQueries = {
+  "После полуночи": "ambient night",
+  "На фокус": "instrumental focus",
+  "Аниме вайб": "anime soundtrack",
+  Энергия: "electronic dance",
+};
 document.querySelectorAll(".mood-card").forEach((button) =>
   button.addEventListener("click", () => {
-    const moods = {
-      "После полуночи": "chill indie",
-      "На фокус": "lofi instrumental",
-      "Аниме вайб": "anime soundtrack",
-      Энергия: "upbeat pop",
-      "Поймать волну": "upbeat pop",
-    };
-    const query = moods[button.dataset.mood] || button.dataset.mood;
+    const query = moodQueries[button.dataset.mood] || button.dataset.mood;
     searchInput.value = query;
     searchMusic(query);
     document
@@ -237,31 +415,24 @@ document.querySelectorAll(".mood-card").forEach((button) =>
   }),
 );
 document.querySelector(".hero-play").addEventListener("click", () => {
-  searchInput.value = "dream pop";
-  searchMusic("dream pop");
-  document
-    .querySelector("#library")
-    .scrollIntoView({ behavior: "smooth", block: "start" });
+  searchInput.focus();
+  searchInput.scrollIntoView({ behavior: "smooth", block: "center" });
 });
-document.querySelector(".shuffle").addEventListener("click", () => {
-  if (!tracks.length) {
-    notify("Сначала найди музыку через поиск.");
-    return;
-  }
-  play(Math.floor(Math.random() * tracks.length));
-});
-document.querySelector(".repeat").addEventListener("click", () => {
-  audio.loop = !audio.loop;
-  notify(audio.loop ? "Повтор включён" : "Повтор выключен");
-});
-document
-  .querySelector(".expand")
-  .addEventListener("click", () => notify("Полный экран скоро появится"));
 document
   .querySelector(".plus")
   .addEventListener("click", () =>
     notify("Создание подборок добавим следующим шагом"),
   );
+document.querySelectorAll(".mobile-tab").forEach((tab) =>
+  tab.addEventListener("click", () => {
+    document
+      .querySelectorAll(".mobile-tab")
+      .forEach((item) => item.classList.remove("active"));
+    tab.classList.add("active");
+    if (tab.getAttribute("href") === "#search")
+      setTimeout(() => searchInput.focus(), 250);
+  }),
+);
 document.addEventListener("keydown", (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
@@ -269,13 +440,36 @@ document.addEventListener("keydown", (event) => {
   }
   if (
     event.code === "Space" &&
-    event.target.tagName !== "INPUT" &&
-    event.target.tagName !== "TEXTAREA"
+    !["INPUT", "TEXTAREA", "BUTTON"].includes(event.target.tagName) &&
+    !expandedPlayer.open
   ) {
     event.preventDefault();
     togglePlayback();
   }
+  if (event.key === "Escape" && expandedPlayer.open) expandedPlayer.close();
 });
-heading.textContent = "Найди свой следующий любимый трек";
+for (const eventName of [
+  "timeupdate",
+  "durationchange",
+  "loadedmetadata",
+  "seeked",
+])
+  audio.addEventListener(eventName, syncProgress);
+audio.addEventListener("play", () => {
+  document.querySelector("#togglePlay").textContent = "Ⅱ";
+  document.querySelector("#expandedToggle").textContent = "Ⅱ";
+  document.querySelector("#togglePlay").setAttribute("aria-label", "Пауза");
+});
+audio.addEventListener("pause", () => {
+  document.querySelector("#togglePlay").textContent = "▶";
+  document.querySelector("#expandedToggle").textContent = "▶";
+  document
+    .querySelector("#togglePlay")
+    .setAttribute("aria-label", "Воспроизвести");
+});
+audio.addEventListener("ended", () => {
+  if (!repeatCurrent) playNext(1);
+});
+heading.textContent = "Найди свой следующий трек";
 list.innerHTML =
-  '<div class="search-hint">Начни вводить название песни или артиста в строке поиска.</div>';
+  '<div class="search-hint">Введи название или исполнителя — найдём полные треки, доступные по открытой лицензии.</div>';
