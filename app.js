@@ -23,6 +23,7 @@ let noticeTimer;
 let repeatCurrent = false;
 let lastVolume = 0.7;
 let muted = false;
+audio.volume = lastVolume;
 let favorites = new Set(
   JSON.parse(localStorage.getItem("musicloveli-favorites") || "[]"),
 );
@@ -140,10 +141,16 @@ async function loadArchiveItem(doc) {
       .filter((file) => {
         const name = String(file.name || "").toLowerCase();
         const format = String(file.format || "").toLowerCase();
+        const duration = parseRuntime(file.length);
+        const fileSize = Number(file.size || 0);
         return (
           name.endsWith(".mp3") &&
-          !/(sample|_64kb|spectrogram|thumb|itemimage)/.test(name) &&
-          (format.includes("mp3") || !format)
+          !/(sample|preview|snippet|_64kb|spectrogram|thumb|itemimage|30[-_ ]?sec)/.test(
+            name,
+          ) &&
+          (format.includes("mp3") || !format) &&
+          fileSize >= 500_000 &&
+          (!duration || duration >= 60)
         );
       })
       .sort((a, b) => Number(b.size || 0) - Number(a.size || 0));
@@ -225,6 +232,19 @@ async function searchMusic(query) {
 function scheduleSearch(query, delay = 450) {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => searchMusic(query), delay);
+}
+const playIconMarkup =
+  '<svg class="player-icon play-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.8a1 1 0 0 1 1.5-.86l10.1 6.2a1 1 0 0 1 0 1.72l-10.1 6.2a1 1 0 0 1-1.5-.86z" /></svg>';
+const pauseIconMarkup =
+  '<svg class="player-icon pause-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5h3.2v13H8zM15 5.5h3.2v13H15z" /></svg>';
+function setPlaybackButtons(playing) {
+  for (const button of [
+    document.querySelector("#togglePlay"),
+    document.querySelector("#expandedToggle"),
+  ]) {
+    button.innerHTML = playing ? pauseIconMarkup : playIconMarkup;
+    button.setAttribute("aria-label", playing ? "Пауза" : "Воспроизвести");
+  }
 }
 function updateLikeButtons() {
   const track = activeTrack;
@@ -455,21 +475,11 @@ for (const eventName of [
   "seeked",
 ])
   audio.addEventListener(eventName, syncProgress);
-audio.addEventListener("play", () => {
-  document.querySelector("#togglePlay").textContent = "Ⅱ";
-  document.querySelector("#expandedToggle").textContent = "Ⅱ";
-  document.querySelector("#togglePlay").setAttribute("aria-label", "Пауза");
-});
-audio.addEventListener("pause", () => {
-  document.querySelector("#togglePlay").textContent = "▶";
-  document.querySelector("#expandedToggle").textContent = "▶";
-  document
-    .querySelector("#togglePlay")
-    .setAttribute("aria-label", "Воспроизвести");
-});
+audio.addEventListener("play", () => setPlaybackButtons(true));
+audio.addEventListener("pause", () => setPlaybackButtons(false));
 audio.addEventListener("ended", () => {
   if (!repeatCurrent) playNext(1);
 });
 heading.textContent = "Найди свой следующий трек";
 list.innerHTML =
-  '<div class="search-hint">Введи название или исполнителя — найдём полные треки, доступные по открытой лицензии.</div>';
+  '<div class="search-hint"><span class="hint-mark">⌕</span><span>Начни с поиска: введи название, исполнителя или нажми на настроение выше.</span></div>';

@@ -9,9 +9,9 @@
     <meta name="theme-color" content="#09090d" />
     <meta
       name="description"
-      content="Musicloveli — ищи и слушай свободно доступные полные музыкальные треки."
+      content="Musicloveli — твоя музыкальная комната: открывай новые треки и слушай полные записи."
     />
-    <title>Musicloveli — твой ночной плейлист</title>
+    <title>Musicloveli — музыка твоего мира</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -23,170 +23,220 @@
   <body>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="#home" aria-label="Musicloveli — главная"
-          ><span class="brand-mark"><i></i><i></i><i></i><i></i></span
-          ><span>music<span class="brand-light">loveli</span></span></a
-        >
-        <p class="side-label">ТВОЯ МУЗЫКА</p>
-        <nav class="main-nav" aria-label="Главная навигация">
-          <a class="nav-item active" href="#home"
-            ><span class="nav-icon">⌂</span>Главная</a
-          >
-          <a class="nav-item" href="#search"
-            ><span class="nav-icon search-glyph">⌕</span>Поиск музыки</a
-          >
-          <a class="nav-item" href="#library"
-            ><span class="nav-icon">♡</span>Избранное</a
-          >
-        </nav>
-        <div class="side-label playlist-label">
-          ТВОИ ПОДБОРКИ
-          <button class="plus" aria-label="Создать подборку">＋</button>
+        <a class="brand" href="#home" aria-label="Musicloveli — главная">
+          <span class="brand-mark" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i
+          ></span>
+          <span>music<span class="brand-light">loveli</span></span>
+        </a>
+        <div class="sidebar-section">
+          <p class="side-label">ТВОЁ ПРОСТРАНСТВО</p>
+          <nav class="main-nav" aria-label="Главная навигация">
+            <a class="nav-item active" href="#home"
+              ><span class="nav-icon">⌂</span><span>Главная</span></a
+            >
+            <a class="nav-item" href="#search"
+              ><span class="nav-icon search-glyph">⌕</span
+              ><span>Поиск музыки</span></a
+            >
+            <a class="nav-item" href="#library"
+              ><span class="nav-icon">♡</span><span>Треки и избранное</span></a
+            >
+          </nav>
         </div>
-        <nav class="playlist-nav" aria-label="Подборки">
-          <a href="#moods"
-            ><span class="playlist-dot dot-purple">☾</span>После полуночи</a
-          >
-          <a href="#moods"
-            ><span class="playlist-dot dot-lilac">✦</span>Аниме вайб</a
-          >
-          <a href="#moods"
-            ><span class="playlist-dot dot-silver">♫</span>На повторе</a
-          >
-        </nav>
+        <div class="sidebar-section collection-section">
+          <div class="side-label side-label-row">
+            <span>ТВОИ ВАЙБЫ</span
+            ><button class="plus" aria-label="Создать подборку">＋</button>
+          </div>
+          <nav class="playlist-nav" aria-label="Музыкальные подборки">
+            <a href="#moods"
+              ><span class="playlist-dot dot-purple">☾</span
+              ><span>После полуночи</span></a
+            >
+            <a href="#moods"
+              ><span class="playlist-dot dot-lilac">✦</span
+              ><span>Аниме-саундтреки</span></a
+            >
+            <a href="#moods"
+              ><span class="playlist-dot dot-silver">♫</span
+              ><span>На повторе</span></a
+            >
+          </nav>
+        </div>
         <div class="sidebar-bottom">
+          <div class="sidebar-motto">
+            <span class="motto-star">✳</span
+            ><span>МУЗЫКА ДЛЯ ТВОЕГО<br />СОБСТВЕННОГО МИРА</span>
+          </div>
           <div class="profile">
             <div class="avatar">M</div>
-            <div>
-              <strong>Мой профиль</strong
-              ><small>Твоя музыкальная комната</small>
+            <div class="profile-copy">
+              <strong>Моя комната</strong><small>слушай в своём ритме</small>
             </div>
-            <button class="more" aria-label="Настройки">···</button>
+            <span class="profile-chevron">⌄</span>
           </div>
         </div>
       </aside>
 
       <main class="main-content" id="home">
         <header class="topbar">
-          <div class="history-buttons">
-            <button aria-label="Назад">‹</button
-            ><button aria-label="Вперёд">›</button>
+          <div class="history-buttons" aria-label="История навигации">
+            <button type="button" aria-label="Назад">‹</button
+            ><button type="button" aria-label="Вперёд">›</button>
           </div>
           <label class="search-box" id="search"
-            ><span>⌕</span
+            ><span class="search-symbol" aria-hidden="true">⌕</span
             ><input
               id="searchInput"
               type="search"
-              placeholder="Найти песню или исполнителя…"
+              placeholder="Найти песню, артиста или настроение"
               autocomplete="off"
-            /><kbd>⌘ K</kbd></label
+            /><kbd>⌘ K</kbd
+            ><span class="search-shortcut-mobile" aria-hidden="true"
+              >↵</span
+            ></label
           >
           <div class="top-actions">
-            <button class="icon-button" aria-label="Настройки">⚙</button>
-            <div class="top-avatar">M</div>
+            <span class="top-caption">ТВОЙ ЛИЧНЫЙ САУНДТРЕК</span>
+            <div class="top-avatar" aria-label="Профиль">M</div>
           </div>
         </header>
+
         <div class="page-scroll">
           <section class="welcome-row">
             <div>
               <p class="eyebrow">
                 <span class="live-dot"></span> ТВОЯ МУЗЫКАЛЬНАЯ КОМНАТА
               </p>
-              <h1>Привет, меломан <span class="wave">✦</span></h1>
-              <p class="subtitle">Включи что-нибудь, что понимает тебя.</p>
+              <h1>Слушай свой мир<span class="title-star">✳</span></h1>
+              <p class="subtitle">
+                Никакой спешки. Просто найди то, что сейчас откликается.
+              </p>
             </div>
-            <div class="date-pill"><span>✧</span> ТВОЙ ЛИЧНЫЙ ВАЙБ</div>
+            <div class="date-pill"><span>✦</span> MADE FOR YOUR MOOD</div>
           </section>
-          <section class="hero" aria-label="Главная подборка">
-            <div class="hero-image"></div>
+
+          <section class="hero" aria-label="Авторская подборка Musicloveli">
+            <div class="hero-image" aria-hidden="true"></div>
+            <div class="hero-grain" aria-hidden="true"></div>
             <div class="hero-copy">
-              <span class="hero-tag"><span></span> MUSICLOVELI ORIGINAL</span>
+              <span class="hero-tag"
+                ><span></span> MUSICLOVELI ORIGINAL
+                <span class="tag-divider">/</span> 01</span
+              >
               <h2>Ночь звучит<br /><em>по-твоему.</em></h2>
-              <p>Найди трек, который поймёт тебя без слов.</p>
-              <button class="hero-play"><span>⌕</span> Найти музыку</button>
+              <p>Оставь день за дверью. Здесь начинается твоя история.</p>
+              <button class="hero-play" type="button">
+                <span class="hero-search-icon">⌕</span> Найти свой трек
+                <span class="button-arrow">↗</span>
+              </button>
               <div class="hero-note">
                 <span class="note-wave">〰</span
-                ><span>ТВОЯ НОЧЬ · ТВОЙ САУНДТРЕК</span>
+                ><span>ТВОЯ НОЧЬ <b>·</b> ТВОЙ САУНДТРЕК</span>
               </div>
             </div>
-            <div class="hero-shine"></div>
+            <div class="hero-edition">
+              <span>AFTER</span><span>HOURS</span
+              ><small>LISTENING CLUB · 001</small>
+            </div>
+            <div class="hero-orbit orbit-a" aria-hidden="true"></div>
+            <div class="hero-orbit orbit-b" aria-hidden="true"></div>
+            <span class="hero-index">01 <i>/</i> 04</span>
           </section>
+
           <section class="mood-section" id="moods">
             <div class="section-heading">
               <div>
                 <p class="eyebrow">С ЧЕГО НАЧНЁМ?</p>
                 <h2>Выбери настроение</h2>
               </div>
-              <span class="section-count">04 ВАЙБА</span>
+              <span class="section-count">ЧЕТЫРЕ ТОЧКИ ВХОДА <b>↘</b></span>
             </div>
             <div class="mood-grid">
               <button class="mood-card mood-night" data-mood="После полуночи">
-                <span class="mood-icon">☾</span
-                ><span
+                <span class="mood-card-index">01 /</span
+                ><span class="mood-icon">☾</span
+                ><span class="mood-copy"
                   ><strong>После полуночи</strong
                   ><small>Мягко и глубоко</small></span
-                ><i>↗</i></button
-              ><button class="mood-card mood-focus" data-mood="На фокус">
-                <span class="mood-icon">◉</span
-                ><span
+                ><i>↗</i>
+              </button>
+              <button class="mood-card mood-focus" data-mood="На фокус">
+                <span class="mood-card-index">02 /</span
+                ><span class="mood-icon">◉</span
+                ><span class="mood-copy"
                   ><strong>На фокус</strong><small>Ничего лишнего</small></span
-                ><i>↗</i></button
-              ><button class="mood-card mood-dream" data-mood="Аниме вайб">
-                <span class="mood-icon">✦</span
-                ><span
-                  ><strong>Аниме вайб</strong
+                ><i>↗</i>
+              </button>
+              <button class="mood-card mood-dream" data-mood="Аниме вайб">
+                <span class="mood-card-index">03 /</span
+                ><span class="mood-icon">✦</span
+                ><span class="mood-copy"
+                  ><strong>Аниме-вайб</strong
                   ><small>Как в любимой сцене</small></span
-                ><i>↗</i></button
-              ><button class="mood-card mood-energy" data-mood="Энергия">
-                <span class="mood-icon">ϟ</span
-                ><span
+                ><i>↗</i>
+              </button>
+              <button class="mood-card mood-energy" data-mood="Энергия">
+                <span class="mood-card-index">04 /</span
+                ><span class="mood-icon">ϟ</span
+                ><span class="mood-copy"
                   ><strong>Поймать волну</strong
                   ><small>Включай погромче</small></span
                 ><i>↗</i>
               </button>
             </div>
           </section>
+
           <section class="tracks-section" id="library">
             <div class="section-heading">
               <div>
-                <p class="eyebrow">МУЗЫКАЛЬНЫЙ ПОИСК</p>
-                <h2>Найди свой следующий трек</h2>
+                <p class="eyebrow">ОТКРЫТЫЙ МУЗЫКАЛЬНЫЙ АРХИВ</p>
+                <h2>Твой следующий любимый трек</h2>
               </div>
-              <span class="section-count">ПОЛНЫЕ ТРЕКИ · OPEN AUDIO</span>
+              <span class="section-count">ПОЛНЫЕ ЗАПИСИ <b>↗</b></span>
             </div>
             <div class="track-list" id="trackList">
               <div class="search-hint">
-                Введи название песни или исполнителя в строке поиска выше.
+                <span class="hint-mark">⌕</span
+                ><span
+                  >Начни с поиска: введи название, исполнителя или нажми на
+                  настроение выше.</span
+                >
               </div>
             </div>
             <p class="catalog-note">
-              Полные записи с открытой лицензией. Популярные релизы могут быть
-              недоступны.
+              <span>i</span> Здесь — полные записи с открытой лицензией.
+              Популярные коммерческие релизы могут быть недоступны.
             </p>
           </section>
           <footer class="page-footer">
-            Твой звук. Твоё пространство. <span>✦</span>
+            <span class="footer-line"></span>ТВОЙ ЗВУК. ТВОЁ ПРОСТРАНСТВО.<span
+              class="footer-spark"
+              >✳</span
+            ><span class="footer-line"></span>
           </footer>
         </div>
       </main>
     </div>
+
     <nav class="mobile-nav" aria-label="Навигация">
-      <a class="mobile-tab active" href="#home"><span>⌂</span>Главная</a
+      <a class="mobile-tab active" href="#home"><span>⌂</span>Домой</a
       ><a class="mobile-tab" href="#search"><span>⌕</span>Поиск</a
       ><a class="mobile-tab" href="#library"><span>♡</span>Моё</a>
     </nav>
+
     <footer class="player" id="player">
       <button
         class="now-playing open-expanded"
         id="openExpandedPlayer"
         aria-label="Открыть расширенный плеер"
       >
-        <span class="cover artwork-cover" id="playerCover"><span>♫</span></span>
-        <span class="playing-info"
+        <span class="cover artwork-cover" id="playerCover"><span>♫</span></span
+        ><span class="playing-info"
           ><strong id="playerTitle">Выбери свой трек</strong
           ><small id="playerArtist">и он появится здесь</small></span
-        >
-        <span class="expand-indicator" aria-hidden="true">↗</span>
+        ><span class="expand-indicator" aria-hidden="true">↗</span>
       </button>
       <div class="player-center">
         <div class="controls">
@@ -196,32 +246,40 @@
             aria-label="Случайный трек"
             title="Случайный трек"
           >
-            ⤨
-          </button>
-          <button
+            ⤨</button
+          ><button
             class="control"
             id="prev"
             aria-label="Предыдущий трек"
             title="Предыдущий трек"
           >
-            |◀
-          </button>
-          <button
+            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 5v14M19 6l-9 6 9 6z" />
+            </svg></button
+          ><button
             class="play-button"
             id="togglePlay"
             aria-label="Воспроизвести"
           >
-            ▶
-          </button>
-          <button
+            <svg
+              class="player-icon play-glyph"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 5.8a1 1 0 0 1 1.5-.86l10.1 6.2a1 1 0 0 1 0 1.72l-10.1 6.2a1 1 0 0 1-1.5-.86z"
+              />
+            </svg></button
+          ><button
             class="control"
             id="next"
             aria-label="Следующий трек"
             title="Следующий трек"
           >
-            ▶|
-          </button>
-          <button
+            <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 5v14M5 6l9 6-9 6z" />
+            </svg></button
+          ><button
             class="control repeat"
             id="repeat"
             aria-label="Повтор выключен"
@@ -249,9 +307,8 @@
           aria-label="Выключить звук"
           title="Звук"
         >
-          ◖
-        </button>
-        <input
+          ◖</button
+        ><input
           id="volume"
           type="range"
           min="0"
@@ -259,8 +316,7 @@
           step="0.01"
           value="0.7"
           aria-label="Громкость"
-        />
-        <button
+        /><button
           class="expand-button"
           id="expandPlayer"
           aria-label="Развернуть плеер"
@@ -271,6 +327,7 @@
       </div>
       <audio id="audio" preload="metadata"></audio>
     </footer>
+
     <dialog
       class="expanded-player"
       id="expandedPlayer"
@@ -279,13 +336,13 @@
       <div class="expanded-backdrop" id="expandedBackdrop"></div>
       <div class="expanded-header">
         <a class="brand mini-brand" href="#home" aria-label="Musicloveli"
-          >MUSICLOVELI</a
+          >MUSICLOVELI <span>LISTENING ROOM</span></a
         ><button
           class="close-expanded"
           id="closeExpanded"
           aria-label="Свернуть плеер"
         >
-          ⌄
+          ↓
         </button>
       </div>
       <div class="expanded-content">
@@ -294,10 +351,13 @@
             id="expandedArtwork"
             src="assets/anime-hero.webp"
             alt="Обложка воспроизводимой музыки"
-          /><span class="art-glow"></span>
+          /><span class="art-glow"></span
+          ><span class="expanded-art-label">NOW<br />PLAYING</span>
         </div>
         <div class="expanded-details">
-          <p class="eyebrow">ТВОЙ НОЧНОЙ САУНДТРЕК</p>
+          <p class="eyebrow">
+            <span class="live-dot"></span> ТВОЙ НОЧНОЙ САУНДТРЕК
+          </p>
           <h2 id="expandedTitle">Выбери свой трек</h2>
           <p id="expandedArtist">Музыка найдётся здесь</p>
           <a
@@ -332,19 +392,31 @@
               id="expandedPrev"
               aria-label="Предыдущий трек"
             >
-              |◀</button
+              <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 5v14M19 6l-9 6 9 6z" />
+              </svg></button
             ><button
               class="expanded-main-play"
               id="expandedToggle"
               aria-label="Воспроизвести"
             >
-              ▶</button
+              <svg
+                class="player-icon play-glyph"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 5.8a1 1 0 0 1 1.5-.86l10.1 6.2a1 1 0 0 1 0 1.72l-10.1 6.2a1 1 0 0 1-1.5-.86z"
+                />
+              </svg></button
             ><button
               class="expanded-icon"
               id="expandedNext"
               aria-label="Следующий трек"
             >
-              ▶|</button
+              <svg class="player-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 5v14M5 6l9 6-9 6z" />
+              </svg></button
             ><button
               class="expanded-icon"
               id="expandedLike"
